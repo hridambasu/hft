@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: gcc, cxx: g++, build_type: Release, sanitize: "" }
+          - { name: clang, cxx: clang++, build_type: Release, sanitize: "" }
+          - { name: asan-ubsan, cxx: g++, build_type: RelWithDebInfo, sanitize: "address,undefined" }
+          - { name: tsan, cxx: g++, build_type: RelWithDebInfo, sanitize: thread }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: >
+          cmake -S . -B build
+          -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+          -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          -DHFT_SANITIZE=${{ matrix.sanitize }}
+          -DHFT_WERROR=ON
+          -DHFT_NATIVE=OFF
+      - name: Build
+        run: cmake --build build -j "$(nproc)"
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+      - name: Backtest
+        if: matrix.sanitize == ''
+        run: ./build/hft_backtest --minutes 10
