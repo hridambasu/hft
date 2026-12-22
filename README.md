@@ -100,7 +100,8 @@ for all but the two packet rows. That is why a mean can sit below its p50.
 
 These figures are in-process. Over real loopback sockets on the same VM, with the
 exchange and the trader's threads competing for two cores, a 40-second session measured
-a median of 29 µs and a p99 of 201 µs from packet receipt to order on the socket.
+a median of 29 µs from packet receipt to order on the socket. With only 51 orders in
+that sample the tail is not meaningful, though the slowest took about 400 µs.
 Kernel networking and scheduling account for nearly all of it.
 
 ## Strategy results
